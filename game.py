@@ -41,11 +41,11 @@ class Game:
 		self.controls_screen = ControlsScreen()
 		self.guide_screen = GuideScreen(self.level_frames, self.ui_frames)
 		self.guide_return = 'menu'
-		fullscreen_label = lambda: f"Fullscreen: {'On' if self.fullscreen else 'Off'}"
+		fullscreen_label = lambda: 'Fullscreen' if IS_WEB else f"Fullscreen: {'On' if self.fullscreen else 'Off'}"
 		for menu in (self.main_menu.menu, self.pause_menu.menu):
 			menu.options = [(a, fullscreen_label if a == 'fullscreen' else l) for a, l in menu.options]
-			if IS_WEB:
-				menu.options = [o for o in menu.options if o[0] not in ('fullscreen', 'quit')]
+			if IS_WEB:  # nothing to quit in a browser tab
+				menu.options = [o for o in menu.options if o[0] != 'quit']
 
 	def switch_stage(self, target, unlock = 0):
 		if target == 'level' and self.data.current_level in LOCKED_LEVELS:
@@ -113,6 +113,14 @@ class Game:
 		self.bg_music.set_volume(0.5)
 
 	def toggle_fullscreen(self):
+		if IS_WEB:
+			# in a browser the page itself goes fullscreen (browsers only allow that from a real click or key press)
+			try:
+				import platform
+				platform.window.pirateToggleFullscreen()
+				return
+			except Exception:
+				pass  # page helper not there: fall back to the normal pygame way below
 		try:
 			pygame.display.toggle_fullscreen()
 			self.fullscreen = not self.fullscreen
@@ -156,8 +164,8 @@ class Game:
 	def handle_event(self, event):
 		if event.type == pygame.QUIT:
 			self.quit_game()
-		if event.type == pygame.KEYDOWN and event.key == pygame.K_F11:
-			if not IS_WEB:  # in the browser, F11 is the browser's own fullscreen
+		if event.type == pygame.KEYDOWN and event.key in (pygame.K_F11, pygame.K_f):
+			if not IS_WEB:  # in a browser the page handles the F key itself, and F11 is the browser's own
 				self.toggle_fullscreen()
 			return
 

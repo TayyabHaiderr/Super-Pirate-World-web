@@ -196,8 +196,8 @@ class Overworld:
 			self.display_surface.blit(pill, pill_rect)
 
 		# small hint at the bottom of the screen
-		hint = self.small_font.render('ESC - Pause     F11 - Fullscreen', False, COLORS['cream'])
-		shadow = self.small_font.render('ESC - Pause     F11 - Fullscreen', False, COLORS['dark'])
+		hint = self.small_font.render('ESC - Pause     F - Fullscreen', False, COLORS['cream'])
+		shadow = self.small_font.render('ESC - Pause     F - Fullscreen', False, COLORS['dark'])
 		hint_rect = hint.get_rect(midbottom = (WINDOW_WIDTH / 2, WINDOW_HEIGHT - 12))
 		self.display_surface.blit(shadow, hint_rect.move(2, 2))
 		self.display_surface.blit(hint, hint_rect)

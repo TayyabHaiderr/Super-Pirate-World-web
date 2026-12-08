@@ -25,7 +25,7 @@ jobs:
       - name: Install pygbag
         run: pip install pygbag
       - name: Build the web version
-        run: python -m pygbag --build --app_name super_pirate_world --title "Super Pirate World" .
+        run: python tools/web_build.py --build --app_name super_pirate_world --title "Super Pirate World" .
       - uses: actions/upload-pages-artifact@v3
         with:
           path: build/web

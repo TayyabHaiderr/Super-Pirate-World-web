@@ -34,8 +34,23 @@ def wrap(text, width = 110):
 	return lines
 
 
+def hide_loader():
+	'''web only: remove the themed loading screen that the page shows while the game loads'''
+	if sys.platform != 'emscripten':
+		return
+	try:
+		import platform
+		platform.window.pirateReady()
+	except Exception:
+		try:
+			platform.window.eval('window.pirateReady && window.pirateReady()')
+		except Exception:
+			pass  # the page also removes it by itself after a few minutes
+
+
 async def show_error(error_text):
 	'''keep the error on screen so it can be read (or screenshotted) instead of a blank page'''
+	hide_loader()
 	print(error_text)
 	show_text(['Something went wrong - please screenshot this and send it:', ''] + wrap(error_text)[-20:], 24, (255, 170, 170))
 	while True:
@@ -52,6 +67,8 @@ async def main():
 	try:
 		from game import Game
 		game = Game()
+		game.update_frame()  # draw the menu once, then reveal it
+		hide_loader()
 	except Exception:
 		if not pygame.get_init():
 			pygame.init()

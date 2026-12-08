@@ -167,7 +167,7 @@ class ControlsScreen:
 		]),
 		('ANYTIME', [
 			('Pause', 'Esc'),
-			('Fullscreen', 'F11'),
+			('Fullscreen', 'F  or  F11'),
 		]),
 	]
 
