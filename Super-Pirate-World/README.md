@@ -8,3 +8,7 @@ This game is based on the **Super Pirate World** platformer tutorial by **Clear 
 ## What I added
 
 To build on top of the tutorial, I made changes to the game, such as new menus, a pause screen and a guide, and I made it possible to deploy it to a web page. Even though it is a Python game, it can now be played directly in the browser with nothing to download.
+
+## Credits
+- Font: "RuneScape UF" by nayfan (CC BY-ND 3.0)
+- Music: "Starlight City" by Zane Little Music (CC0)
