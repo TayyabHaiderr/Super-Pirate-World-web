@@ -88,9 +88,10 @@ class MainMenu:
 			('start', 'Start Game'),
 			('guide', 'Guide'),
 			('controls', 'Controls'),
-			('fullscreen', None),  # label is filled in by Game so it can show On / Off
+			('sound', None),  # labels for Sound and Fullscreen are filled in by Game so they can show On / Off
+			('fullscreen', None),
 			('quit', 'Quit'),
-		])
+		], font_size = 48)
 		self.horizon = 270
 
 	def handle_event(self, event):
@@ -117,7 +118,7 @@ class MainMenu:
 		if self.subtitle:
 			draw_text(self.display_surface, self.small_font, self.subtitle, COLORS['dark'],
 				(WINDOW_WIDTH / 2, 205))
-		self.menu.draw(WINDOW_WIDTH / 2, 345, spacing = 68)
+		self.menu.draw(WINDOW_WIDTH / 2, 322, spacing = 58)
 		draw_text(self.display_surface, self.small_font, 'W / S or Up / Down to choose     Enter to select',
 			COLORS['dark'], (WINDOW_WIDTH / 2, WINDOW_HEIGHT - 20), anchor = 'midbottom')
 
@@ -133,9 +134,10 @@ class PauseMenu:
 			('resume', 'Resume'),
 			('guide', 'Guide'),
 			('controls', 'Controls'),
+			('sound', None),
 			('fullscreen', None),
 			('menu', 'Quit to Menu'),
-		])
+		], font_size = 48)
 
 	def handle_event(self, event):
 		return self.menu.handle_event(event)
@@ -148,7 +150,7 @@ class PauseMenu:
 		draw_panel(self.display_surface, panel)
 		draw_text(self.display_surface, self.title_font, 'PAUSED', COLORS['dark'],
 			(panel.centerx, panel.top + 30), shadow = COLORS['sea'])
-		self.menu.draw(panel.centerx, panel.top + 205, spacing = 74)
+		self.menu.draw(panel.centerx, panel.top + 195, spacing = 66)
 		draw_text(self.display_surface, self.small_font, 'Esc - Resume', COLORS['dark'],
 			(panel.centerx, panel.bottom - 22), anchor = 'midbottom')
 

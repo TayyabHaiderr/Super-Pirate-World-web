@@ -1,0 +1,92 @@
+<!-- pirate-audio-guard: keeps browser audio from glitching or getting stuck (injected by tools/web_build.py) -->
+<script>
+(function () {
+  // Remember every audio context the game creates, so they can be silenced when the page can't keep up:
+  // - when the "Leave site?" box is open the page is frozen and the sound would loop loudly
+  // - when the tab is hidden the browser slows the page down, which makes the sound stutter
+  var Base = window.AudioContext || window.webkitAudioContext;
+  if (!Base) return;
+  var all = [];
+  var Tracked = class extends Base {
+    constructor(...args) { super(...args); all.push(this); }
+  };
+  window.AudioContext = Tracked;
+  if (window.webkitAudioContext) window.webkitAudioContext = Tracked;
+
+  function pause() {
+    all.forEach(function (c) {
+      try { if (c.state === 'running') { c.__pausedByPage = true; c.suspend(); } } catch (e) {}
+    });
+  }
+  function resume() {
+    all.forEach(function (c) {
+      try { if (c.__pausedByPage) { c.__pausedByPage = false; c.resume(); } } catch (e) {}
+    });
+  }
+  document.addEventListener('visibilitychange', function () { if (document.hidden) pause(); else resume(); });
+  window.addEventListener('pagehide', pause);
+  window.addEventListener('pageshow', resume);
+  // runs just before the "Leave site?" box; the timer only fires if the player chooses to stay
+  window.addEventListener('beforeunload', function () { pause(); setTimeout(resume, 300); });
+  window.pirateAudioContexts = all;
+})();
+</script>
+<script>
+// The game's sound, played by the browser itself (Web Audio) so it can't stutter when the game is busy.
+// The game calls these through audio.py. Sound files are fetched from the audio/ folder next to this page.
+(function () {
+  var NAMES = ['coin', 'attack', 'jump', 'damage', 'pearl', 'starlight_city'];
+  var ctx = null, musicGain = null, master = null, bufs = {}, failed = {};
+  var wantMusic = false, musicNode = null, musicVol = 0.5, pausedByGame = false;
+
+  function startMusic() {
+    if (!ctx || musicNode || !wantMusic || !bufs.starlight_city) return;
+    musicNode = ctx.createBufferSource();
+    musicNode.buffer = bufs.starlight_city;
+    musicNode.loop = true;
+    musicNode.connect(musicGain);
+    musicNode.start(0);
+  }
+  function load(name) {
+    fetch('audio/' + name + '.ogg')
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+      .then(function (data) { return new Promise(function (ok, bad) { ctx.decodeAudioData(data, ok, bad); }); })
+      .then(function (buf) { bufs[name] = buf; if (name === 'starlight_city') startMusic(); })
+      .catch(function (e) { failed[name] = String(e); });
+  }
+  function unlock() { if (ctx && ctx.state === 'suspended' && !pausedByGame) ctx.resume(); }
+
+  window.pirateAudioInit = function () {
+    try {
+      if (ctx) return 'ok';
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return 'no';
+      ctx = new AC({ latencyHint: 'interactive' });
+      master = ctx.createGain(); master.connect(ctx.destination);
+      musicGain = ctx.createGain(); musicGain.gain.value = musicVol; musicGain.connect(master);
+      NAMES.forEach(load);
+      window.addEventListener('pointerdown', unlock); window.addEventListener('keydown', unlock);
+      unlock();
+      return 'ok';
+    } catch (e) { return 'no'; }
+  };
+  window.pirateSfx = function (name, volume) {
+    if (!ctx || !bufs[name] || ctx.state !== 'running') return;
+    var src = ctx.createBufferSource(), gain = ctx.createGain();
+    src.buffer = bufs[name]; gain.gain.value = volume;
+    src.connect(gain); gain.connect(master); src.start(0);
+    src.onended = function () { try { gain.disconnect(); } catch (e) {} };
+  };
+  window.pirateMusicPlay = function () { wantMusic = true; startMusic(); };
+  window.pirateMusicVolume = function (v) { musicVol = v; if (musicGain) musicGain.gain.value = v; };
+  window.pirateAudioPause = function (flag) {
+    pausedByGame = !!flag;
+    if (!ctx) return;
+    if (flag) ctx.suspend(); else ctx.resume();
+  };
+  // for troubleshooting: type pirateAudioStatus() in the browser console (F12)
+  window.pirateAudioStatus = function () {
+    return 'state=' + (ctx && ctx.state) + ' loaded=' + Object.keys(bufs).join(',') + ' failed=' + JSON.stringify(failed) + ' music=' + !!musicNode;
+  };
+})();
+</script>

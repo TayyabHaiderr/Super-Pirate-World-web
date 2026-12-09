@@ -51,3 +51,7 @@ LOCKED_LEVELS = {3, 5}
 # After beating a stage, the map opens up to this point (see the paths in overworld.tmx):
 # Level 1 -> 2 -> 3 -> 4 (stage 4, reached through the stage 3 spot on the map) -> Level 6's spot.
 UNLOCK_AFTER = {0: 1, 1: 2, 2: 4, 3: 5, 4: 5, 5: 5}
+
+# sound volumes (used by the Sound On / Off menu item to switch back)
+MUSIC_VOLUME = 0.5
+SOUND_VOLUMES = {'coin': 0.4, 'attack': 1.0, 'jump': 1.0, 'damage': 0.5, 'pearl': 1.0}

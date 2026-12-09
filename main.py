@@ -8,6 +8,7 @@ import pygame
 
 ON_WEB = sys.platform == 'emscripten' or os.environ.get('FORCE_WEB') == '1'
 BG, FG = (51, 50, 61), (245, 241, 222)
+WEB_AUDIO_BUFFER = 4096  # try 2048 for less delay on sound effects, or 8192 if it still crackles
 
 
 def show_text(lines, size = 30, color = FG):
@@ -59,6 +60,7 @@ async def show_error(error_text):
 
 async def main():
 	if ON_WEB:
+		pygame.mixer.pre_init(44100, -16, 2, WEB_AUDIO_BUFFER)  # a bigger buffer means fewer crackles in a browser
 		pygame.init()
 		pygame.display.set_mode((1280, 720))
 		show_text(['Loading Super Pirate World...', '', 'The first load can take a little while.'], 48)

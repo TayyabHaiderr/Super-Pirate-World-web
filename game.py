@@ -8,10 +8,12 @@ from debug import debug
 from ui import UI
 from overworld import Overworld
 from menus import MainMenu, PauseMenu, ControlsScreen, GuideScreen
+from audio import load_sound, load_music, pause_audio, resume_audio, release_mixer
 
 class Game:
 	def __init__(self):
 		pygame.init()
+		release_mixer()  # in a browser the page plays the sound, see audio.py
 		self.display_surface = pygame.display.set_mode((WINDOW_WIDTH, WINDOW_HEIGHT), 0 if IS_WEB else pygame.SCALED | pygame.RESIZABLE)
 		pygame.display.set_caption('Super Pirate World')
 		self.clock = pygame.time.Clock()
@@ -35,6 +37,7 @@ class Game:
 		self.state = 'menu'
 		self.controls_return = 'menu'
 		self.fullscreen = False
+		self.muted = False
 		self.pause_snapshot = None
 		self.main_menu = MainMenu(self.level_frames['cloud_large'])
 		self.pause_menu = PauseMenu()
@@ -42,8 +45,10 @@ class Game:
 		self.guide_screen = GuideScreen(self.level_frames, self.ui_frames)
 		self.guide_return = 'menu'
 		fullscreen_label = lambda: 'Fullscreen' if IS_WEB else f"Fullscreen: {'On' if self.fullscreen else 'Off'}"
+		sound_label = lambda: f"Sound: {'Off' if self.muted else 'On'}"
+		labels = {'fullscreen': fullscreen_label, 'sound': sound_label}
 		for menu in (self.main_menu.menu, self.pause_menu.menu):
-			menu.options = [(a, fullscreen_label if a == 'fullscreen' else l) for a, l in menu.options]
+			menu.options = [(a, labels.get(a, l)) for a, l in menu.options]
 			if IS_WEB:  # nothing to quit in a browser tab
 				menu.options = [o for o in menu.options if o[0] != 'quit']
 
@@ -52,7 +57,7 @@ class Game:
 			return  # coming soon: can't be played yet
 		if target == 'level':
 			self.current_stage = Level(self.tmx_maps[self.data.current_level], self.level_frames, self.audio_files, self.data, self.switch_stage)
-			
+			self.apply_mute()  # the level sets some volumes itself, so apply Sound Off again
 		else: # overworld 
 			if unlock > 0:
 				# beating a level opens the next one in order (replays never lock anything again)
@@ -102,15 +107,18 @@ class Game:
 			'icon': import_sub_folders('graphics', 'overworld', 'icon'),
 		}
 
-		self.audio_files = {
-			'coin': pygame.mixer.Sound(join('audio', 'coin.ogg')),
-			'attack': pygame.mixer.Sound(join('audio', 'attack.ogg')),
-			'jump': pygame.mixer.Sound(join('audio', 'jump.ogg')), 
-			'damage': pygame.mixer.Sound(join('audio', 'damage.ogg')),
-			'pearl': pygame.mixer.Sound(join('audio', 'pearl.ogg')),
-		}
-		self.bg_music = pygame.mixer.Sound(join('audio', 'starlight_city.ogg'))
-		self.bg_music.set_volume(0.5)
+		self.audio_files = {name: load_sound(name) for name in ('coin', 'attack', 'jump', 'damage', 'pearl')}
+		self.bg_music = load_music('starlight_city')
+		self.bg_music.set_volume(MUSIC_VOLUME)
+
+	def apply_mute(self):
+		for name, sound in self.audio_files.items():
+			sound.set_volume(0 if self.muted else SOUND_VOLUMES.get(name, 1.0))
+		self.bg_music.set_volume(0 if self.muted else MUSIC_VOLUME)
+
+	def toggle_mute(self):
+		self.muted = not self.muted
+		self.apply_mute()
 
 	def toggle_fullscreen(self):
 		if IS_WEB:
@@ -145,11 +153,11 @@ class Game:
 	def pause(self):
 		self.pause_snapshot = self.display_surface.copy()
 		self.pause_menu.menu.index = 0
-		pygame.mixer.pause()
+		pause_audio()
 		self.state = 'paused'
 
 	def resume(self):
-		pygame.mixer.unpause()
+		resume_audio()
 		self.state = 'playing'
 
 	def open_controls(self, came_from):
@@ -174,6 +182,7 @@ class Game:
 			if action == 'start': self.start_game()
 			elif action == 'guide': self.open_guide('menu')
 			elif action == 'controls': self.open_controls('menu')
+			elif action == 'sound': self.toggle_mute()
 			elif action == 'fullscreen': self.toggle_fullscreen()
 			elif action == 'quit': self.quit_game()
 
@@ -193,9 +202,10 @@ class Game:
 			if action == 'resume': self.resume()
 			elif action == 'guide': self.open_guide('paused')
 			elif action == 'controls': self.open_controls('paused')
+			elif action == 'sound': self.toggle_mute()
 			elif action == 'fullscreen': self.toggle_fullscreen()
 			elif action == 'menu':
-				pygame.mixer.unpause()
+				resume_audio()
 				self.main_menu.menu.index = 0
 				self.state = 'menu'
 
@@ -207,6 +217,7 @@ class Game:
 
 	def update_frame(self):
 		dt = self.clock.tick(0 if (self.state == 'playing' and not IS_WEB) else 60) / 1000
+		dt = min(dt, 0.05)  # after a long pause (hidden tab, dialog, loading) don't let the game jump ahead
 		for event in pygame.event.get():
 			self.handle_event(event)
 
